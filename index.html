@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="项目工作台">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1677ff">
+<title>项目管理一体化工作台</title>
+<style>
+:root{
+  --bg:#f0f2f5;--card:#fff;--primary:#1677ff;--pl:#e6f4ff;
+  --danger:#ff4d4f;--warning:#faad14;--success:#52c41a;
+  --text:#1a1a2e;--t2:#666;--border:#e8e8e8;
+  --shadow:0 2px 8px rgba(0,0,0,.06);--shadow-lg:0 4px 16px rgba(0,0,0,.1);
+  --radius:10px;--rs:6px;--t:.25s ease;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--text);line-height:1.6;min-height:100dvh;
+  padding-bottom:64px;
+}
+
+/* ===== HEADER ===== */
+.header{
+  background:linear-gradient(135deg,#1677ff,#0958d9);color:#fff;
+  padding:12px 16px;display:flex;align-items:center;justify-content:space-between;
+  box-shadow:0 2px 12px rgba(22,119,255,.3);position:sticky;top:0;z-index:100;
+  padding-top:max(12px,env(safe-area-inset-top));
+}
+.header h1{font-size:17px;font-weight:600;letter-spacing:.5px}
+.header .time{font-size:12px;opacity:.9}
+
+/* ===== TAB NAV (tablet/desktop) ===== */
+.tab-nav{display:none}
+
+/* ===== BOTTOM NAV (mobile) ===== */
+.bottom-nav{
+  display:flex;position:fixed;bottom:0;left:0;right:0;background:#fff;
+  border-top:1px solid var(--border);z-index:150;
+  padding-bottom:env(safe-area-inset-bottom);overflow-x:auto;-webkit-overflow-scrolling:touch;
+}
+.bottom-nav-btn{
+  flex:1;min-width:0;padding:8px 4px;border:none;background:none;cursor:pointer;
+  font-size:10px;color:var(--t2);display:flex;flex-direction:column;align-items:center;gap:2px;
+  transition:var(--t);white-space:nowrap;position:relative;
+}
+.bottom-nav-btn .nav-icon{font-size:18px}
+.bottom-nav-btn.active{color:var(--primary)}
+.bottom-nav-btn .badge{
+  position:absolute;top:2px;margin-left:18px;background:var(--danger);color:#fff;
+  font-size:9px;padding:0 5px;border-radius:8px;min-width:16px;text-align:center;
+}
+
+/* ===== MAIN ===== */
+.main{padding:12px;max-width:1400px;margin:0 auto}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+/* ===== CARD ===== */
+.card{background:var(--card);border-radius:var(--radius);padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px}
+.card-header h2{font-size:15px;font-weight:600;display:flex;align-items:center;gap:6px}
+.card-header h2 .icon{font-size:18px}
+
+/* ===== BUTTONS ===== */
+.btn{padding:8px 14px;border:none;border-radius:var(--rs);cursor:pointer;font-size:13px;font-weight:500;transition:var(--t);display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.btn-primary{background:var(--primary);color:#fff}.btn-primary:active{background:#4096ff}
+.btn-danger{background:var(--danger);color:#fff}.btn-danger:active{background:#ff7875}
+.btn-success{background:var(--success);color:#fff}.btn-success:active{background:#73d13d}
+.btn-warning{background:var(--warning);color:#fff}.btn-warning:active{background:#ffc53d}
+.btn-outline{background:#fff;color:var(--primary);border:1px solid var(--primary)}.btn-outline:active{background:var(--pl)}
+.btn-sm{padding:5px 10px;font-size:12px}
+.btn-xs{padding:4px 8px;font-size:11px;border-radius:4px}
+
+/* ===== FORMS ===== */
+.form-group{margin-bottom:10px}
+.form-group label{display:block;font-size:13px;font-weight:500;margin-bottom:3px;color:var(--t2)}
+.form-group input,.form-group select,.form-group textarea{
+  width:100%;padding:9px 10px;border:1px solid var(--border);border-radius:var(--rs);
+  font-size:15px;font-family:inherit;transition:var(--t);-webkit-appearance:none;
+  background:#fff;
+}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{
+  outline:none;border-color:var(--primary);box-shadow:0 0 0 2px var(--pl);
+}
+.form-group textarea{resize:vertical;min-height:70px;font-size:15px}
+.form-row{display:flex;gap:10px;flex-wrap:wrap}
+.form-row .form-group{flex:1;min-width:140px}
+
+/* ===== PRIORITY TAGS ===== */
+.priority-group{display:flex;gap:8px;flex-wrap:wrap}
+.priority-radio{display:none}
+.priority-tag{
+  padding:8px 16px;border-radius:20px;font-size:13px;font-weight:500;cursor:pointer;
+  border:2px solid var(--border);background:#fff;transition:var(--t);
+}
+.priority-tag:active{transform:scale(.97)}
+.priority-tag.high{border-color:#ff4d4f;color:#ff4d4f}
+.priority-tag.medium{border-color:#faad14;color:#d48806}
+.priority-tag.low{border-color:#52c41a;color:#389e0d}
+.priority-radio:checked+.priority-tag.high{background:#ff4d4f;color:#fff}
+.priority-radio:checked+.priority-tag.medium{background:#faad14;color:#fff}
+.priority-radio:checked+.priority-tag.low{background:#52c41a;color:#fff}
+
+/* ===== TABLE ===== */
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:520px}
+table th{background:#fafafa;padding:9px 10px;text-align:left;font-weight:600;border-bottom:2px solid var(--border);white-space:nowrap}
+table td{padding:9px 10px;border-bottom:1px solid var(--border)}
+table tbody tr:active{background:#fafafa}
+
+/* ===== STATUS TAGS ===== */
+.status-tag{display:inline-block;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:500;white-space:nowrap}
+.st-pending{background:#fff7e6;color:#d48806}
+.st-done{background:#f6ffed;color:#389e0d}
+.st-overdue{background:#fff2f0;color:#cf1322}
+.st-ok{background:#f6ffed;color:#389e0d}
+.st-warn{background:#fff7e6;color:#d48806}
+
+/* ===== PRIORITY BADGE ===== */
+.p-badge{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.p-badge.high{background:#ff4d4f}
+.p-badge.medium{background:#faad14}
+.p-badge.low{background:#52c41a}
+
+/* ===== CATEGORY TAGS ===== */
+.cat-group{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.cat-tag{
+  padding:6px 12px;border-radius:16px;font-size:12px;cursor:pointer;
+  border:1.5px solid var(--border);background:#fff;transition:var(--t);
+}
+.cat-tag:active{transform:scale(.96)}
+.cat-tag.selected{background:var(--primary);color:#fff;border-color:var(--primary)}
+
+/* ===== FILE UPLOAD ===== */
+.file-upload-area{
+  border:2px dashed var(--border);border-radius:var(--rs);padding:16px;
+  text-align:center;cursor:pointer;transition:var(--t);font-size:13px;color:var(--t2);
+}
+.file-upload-area:active{border-color:var(--primary);background:var(--pl)}
+.file-upload-area input{display:none}
+.file-list{margin-top:8px}
+.file-item{
+  display:flex;align-items:center;gap:8px;padding:6px 10px;
+  background:#fafafa;border-radius:var(--rs);margin-bottom:4px;font-size:12px;
+}
+.file-item .file-name{flex:1;word-break:break-all}
+.file-item .file-size{color:var(--t2);font-size:10px;white-space:nowrap}
+
+/* ===== MEMO ===== */
+.memo-grid{display:grid;grid-template-columns:1fr;gap:10px}
+.memo-card{
+  background:var(--card);border-radius:var(--radius);padding:14px;
+  box-shadow:var(--shadow);border-left:3px solid var(--primary);
+}
+.memo-card .memo-text{font-size:14px;white-space:pre-wrap;margin-bottom:6px}
+.memo-card .memo-time{font-size:11px;color:var(--t2)}
+
+/* ===== NEWS ===== */
+.news-grid{display:grid;grid-template-columns:1fr;gap:10px}
+.news-card{background:var(--card);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
+.news-card .news-source{font-size:10px;color:var(--t2)}
+.news-card .news-title{font-size:14px;font-weight:600;margin:4px 0}
+.news-card .news-desc{font-size:12px;color:var(--t2);line-height:1.5}
+.n-cat-tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;background:var(--pl);color:var(--primary);margin-right:4px}
+
+/* ===== MODAL ===== */
+.modal-overlay{
+  display:none;position:fixed;top:0;left:0;right:0;bottom:0;
+  background:rgba(0,0,0,.45);z-index:200;align-items:flex-end;justify-content:center;
+}
+.modal-overlay.show{display:flex}
+.modal{
+  background:#fff;border-radius:var(--radius) var(--radius) 0 0;padding:20px 16px;
+  width:100%;max-height:80vh;overflow-y:auto;box-shadow:0 -4px 20px rgba(0,0,0,.15);
+  padding-bottom:max(20px,env(safe-area-inset-bottom));
+}
+.modal h3{margin-bottom:14px;font-size:16px}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+
+/* ===== EXPORT ===== */
+.export-btns{display:flex;gap:4px;flex-wrap:wrap}
+
+/* ===== TOAST ===== */
+.toast{
+  position:fixed;top:60px;left:50%;transform:translateX(-50%);
+  background:var(--success);color:#fff;padding:10px 20px;border-radius:20px;
+  font-size:13px;z-index:300;opacity:0;transition:var(--t);pointer-events:none;white-space:nowrap;
+}
+.toast.show{opacity:1}.toast.error{background:var(--danger)}
+
+/* ===== EMPTY ===== */
+.empty-state{text-align:center;padding:36px 16px;color:var(--t2)}
+.empty-state .empty-icon{font-size:40px;margin-bottom:8px;opacity:.5}
+
+/* ===== ACTIONS ===== */
+.actions-cell{white-space:nowrap;display:flex;gap:4px}
+
+/* ===== CONFIRM DIALOG ===== */
+.confirm-overlay{
+  display:none;position:fixed;top:0;left:0;right:0;bottom:0;
+  background:rgba(0,0,0,.5);z-index:250;align-items:center;justify-content:center;
+}
+.confirm-overlay.show{display:flex}
+.confirm-box{
+  background:#fff;border-radius:var(--radius);padding:24px 20px;width:85%;max-width:320px;
+  text-align:center;
+}
+.confirm-box p{font-size:15px;margin-bottom:20px}
+.confirm-box .btns{display:flex;gap:10px;justify-content:center}
+
+/* ===== RESPONSIVE: Tablet Landscape ===== */
+@media(min-width:768px){
+  .bottom-nav{display:none}
+  .tab-nav{
+    display:flex;gap:0;background:#fff;border-bottom:1px solid var(--border);
+    padding:0 16px;position:sticky;top:52px;z-index:99;overflow-x:auto;
+  }
+  .tab-btn{
+    padding:12px 16px;border:none;background:none;cursor:pointer;
+    font-size:13px;color:var(--t2);white-space:nowrap;
+    border-bottom:2px solid transparent;transition:var(--t);font-weight:500;
+  }
+  .tab-btn.active{color:var(--primary);border-bottom-color:var(--primary)}
+  .tab-btn .badge{
+    display:inline-block;background:var(--danger);color:#fff;
+    font-size:10px;padding:1px 5px;border-radius:10px;margin-left:3px;min-width:16px;text-align:center;
+  }
+  body{padding-bottom:0}
+  .main{padding:20px}
+  .memo-grid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+  .news-grid{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+  .modal{border-radius:var(--radius);max-width:560px;width:90%;margin:auto}
+  .modal-overlay{align-items:center}
+  table{font-size:13px;min-width:600px}
+  .form-group input,.form-group select,.form-group textarea{font-size:14px}
+}
+@media(min-width:1024px){
+  .header h1{font-size:20px}.header .time{font-size:14px}
+  .tab-btn{padding:14px 20px;font-size:14px}
+  .memo-grid{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+  .news-grid{grid-template-columns:repeat(auto-fill,minmax(400px,1fr))}
+  .main{padding:24px}
+  table{min-width:700px}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🔧 项目管理一体化工作台</h1>
+  <div class="time" id="headerTime"></div>
+</div>
+
+<!-- Tablet/Desktop Tab Nav -->
+<div class="tab-nav" id="tabNav">
+  <button class="tab-btn active" data-tab="tab-daily">📋 每日计划<span class="badge" id="badgeTop" style="display:none">0</span></button>
+  <button class="tab-btn" data-tab="tab-schedule">📅 项目工期</button>
+  <button class="tab-btn" data-tab="tab-best">⭐ 优秀做法</button>
+  <button class="tab-btn" data-tab="tab-pitfall">⚠️ 踩坑记录</button>
+  <button class="tab-btn" data-tab="tab-memo">📝 备忘录</button>
+  <button class="tab-btn" data-tab="tab-news">📰 项目资讯</button>
+</div>
+
+<!-- Mobile Bottom Nav -->
+<div class="bottom-nav" id="bottomNav">
+  <button class="bottom-nav-btn active" data-tab="tab-daily"><span class="nav-icon">📋</span>每日计划<span class="badge" id="badgeBot" style="display:none">0</span></button>
+  <button class="bottom-nav-btn" data-tab="tab-schedule"><span class="nav-icon">📅</span>项目工期</button>
+  <button class="bottom-nav-btn" data-tab="tab-best"><span class="nav-icon">⭐</span>优秀做法</button>
+  <button class="bottom-nav-btn" data-tab="tab-pitfall"><span class="nav-icon">⚠️</span>踩坑记录</button>
+  <button class="bottom-nav-btn" data-tab="tab-memo"><span class="nav-icon">📝</span>备忘录</button>
+  <button class="bottom-nav-btn" data-tab="tab-news"><span class="nav-icon">📰</span>项目资讯</button>
+</div>
+
+<div class="main">
+
+<!-- ===== 板块1：每日工作计划 ===== -->
+<div class="tab-panel active" id="tab-daily">
+  <div class="card">
+    <div class="card-header"><h2><span class="icon">📋</span>新增任务</h2></div>
+    <form id="fDaily">
+      <div class="form-group"><label>工作内容 *</label><input type="text" id="iDailyContent" placeholder="请输入工作内容..." required></div>
+      <div class="form-row">
+        <div class="form-group"><label>完成时间 *</label><input type="datetime-local" id="iDailyDeadline" required></div>
+        <div class="form-group">
+          <label>重要程度</label>
+          <div class="priority-group">
+            <input type="radio" name="dailyP" value="high" class="priority-radio" id="dph"><label for="dph" class="priority-tag high">🔴 高</label>
+            <input type="radio" name="dailyP" value="medium" class="priority-radio" id="dpm" checked><label for="dpm" class="priority-tag medium">🟡 中</label>
+            <input type="radio" name="dailyP" value="low" class="priority-radio" id="dpl"><label for="dpl" class="priority-tag low">🟢 低</label>
+          </div>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">➕ 添加任务</button>
+    </form>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <h2><span class="icon">📊</span>任务列表</h2>
+      <div class="export-btns">
+        <button class="btn btn-sm btn-outline" onclick="expDailyCSV()">📥 CSV</button>
+        <button class="btn btn-sm btn-outline" onclick="expDailyJSON()">📥 JSON</button>
+        <button class="btn btn-sm btn-outline" onclick="$('impFile').click()">📤 导入</button>
+        <input type="file" id="impFile" style="display:none" accept=".json" onchange="impData(event)">
+      </div>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>工作内容</th><th>截止时间</th><th>重要程度</th><th>状态</th><th>操作</th></tr></thead><tbody id="tbDaily"></tbody></table></div>
+    <div class="empty-state" id="emDaily"><div class="empty-icon">📋</div><p>暂无任务，添加一条吧</p></div>
+  </div>
+</div>
+
+<!-- ===== 板块2：项目工期 ===== -->
+<div class="tab-panel" id="tab-schedule">
+  <div class="card">
+    <div class="card-header"><h2><span class="icon">📅</span>新增项目节点</h2></div>
+    <form id="fSchedule">
+      <div class="form-row">
+        <div class="form-group"><label>装置/主项名称 *</label><input type="text" id="iSchName" placeholder="如：正极材料车间" required></div>
+        <div class="form-group"><label>中交时间 *</label><input type="date" id="iSchDate" required></div>
+      </div>
+      <div class="form-group"><label>备注</label><input type="text" id="iSchNote" placeholder="可选备注"></div>
+      <button type="submit" class="btn btn-primary">➕ 添加节点</button>
+    </form>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <h2><span class="icon">📊</span>工期总览</h2>
+      <div class="export-btns">
+        <button class="btn btn-sm btn-outline" onclick="expSchCSV()">📥 CSV</button>
+        <button class="btn btn-sm btn-outline" onclick="expSchJSON()">📥 JSON</button>
+      </div>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>装置/主项</th><th>中交时间</th><th>剩余天数</th><th>状态</th><th>备注</th><th>操作</th></tr></thead><tbody id="tbSchedule"></tbody></table></div>
+    <div class="empty-state" id="emSchedule"><div class="empty-icon">📅</div><p>暂无项目节点</p></div>
+  </div>
+</div>
+
+<!-- ===== 板块3：优秀做法 ===== -->
+<div class="tab-panel" id="tab-best">
+  <div class="card">
+    <div class="card-header"><h2><span class="icon">⭐</span>记录优秀做法</h2></div>
+    <form id="fBest">
+      <div class="form-group"><label>分类 *</label>
+        <div class="cat-group" id="cgBest">
+          <span class="cat-tag" data-cat="设计">设计</span><span class="cat-tag" data-cat="采购">采购</span><span class="cat-tag" data-cat="施工">施工</span><span class="cat-tag" data-cat="费控">费控</span><span class="cat-tag" data-cat="质量">质量</span><span class="cat-tag" data-cat="表观">表观</span><span class="cat-tag" data-cat="提效">提效</span><span class="cat-tag" data-cat="保密">保密</span><span class="cat-tag" data-cat="其他">其他</span>
+        </div>
+        <input type="hidden" id="iBestCat" required>
+      </div>
+      <div class="form-group"><label>具体事项 *</label><textarea id="iBestContent" placeholder="请详细描述优秀做法..." required></textarea></div>
+      <div class="form-group"><label>附件</label>
+        <div class="file-upload-area" id="uaBest"><div>📎 点击上传附件</div><input type="file" id="fiBest" multiple></div>
+        <div class="file-list" id="flBest"></div>
+      </div>
+      <button type="submit" class="btn btn-primary">➕ 记录做法</button>
+    </form>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <h2><span class="icon">📊</span>优秀做法列表</h2>
+      <div class="export-btns">
+        <button class="btn btn-sm btn-outline" onclick="expBestCSV()">📥 CSV</button>
+        <button class="btn btn-sm btn-outline" onclick="expBestJSON()">📥 JSON</button>
+      </div>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>分类</th><th>具体事项</th><th>附件</th><th>记录时间</th><th>操作</th></tr></thead><tbody id="tbBest"></tbody></table></div>
+    <div class="empty-state" id="emBest"><div class="empty-icon">⭐</div><p>暂无优秀做法记录</p></div>
+  </div>
+</div>
+
+<!-- ===== 板块4：踩坑记录 ===== -->
+<div class="tab-panel" id="tab-pitfall">
+  <div class="card">
+    <div class="card-header"><h2><span class="icon">⚠️</span>记录踩坑经验</h2></div>
+    <form id="fPitfall">
+      <div class="form-group"><label>分类 *</label>
+        <div class="cat-group" id="cgPitfall">
+          <span class="cat-tag" data-cat="设计">设计</span><span class="cat-tag" data-cat="采购">采购</span><span class="cat-tag" data-cat="施工">施工</span><span class="cat-tag" data-cat="费控">费控</span><span class="cat-tag" data-cat="质量">质量</span><span class="cat-tag" data-cat="表观">表观</span><span class="cat-tag" data-cat="提效">提效</span><span class="cat-tag" data-cat="保密">保密</span><span class="cat-tag" data-cat="其他">其他</span>
+        </div>
+        <input type="hidden" id="iPitfallCat" required>
+      </div>
+      <div class="form-group"><label>具体事项 *</label><textarea id="iPitfallContent" placeholder="请详细描述踩坑经历及解决方案..." required></textarea></div>
+      <div class="form-group"><label>附件</label>
+        <div class="file-upload-area" id="uaPitfall"><div>📎 点击上传附件</div><input type="file" id="fiPitfall" multiple></div>
+        <div class="file-list" id="flPitfall"></div>
+      </div>
+      <button type="submit" class="btn btn-primary">➕ 记录踩坑</button>
+    </form>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <h2><span class="icon">📊</span>踩坑记录列表</h2>
+      <div class="export-btns">
+        <button class="btn btn-sm btn-outline" onclick="expPitCSV()">📥 CSV</button>
+        <button class="btn btn-sm btn-outline" onclick="expPitJSON()">📥 JSON</button>
+      </div>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>分类</th><th>具体事项</th><th>附件</th><th>记录时间</th><th>操作</th></tr></thead><tbody id="tbPitfall"></tbody></table></div>
+    <div class="empty-state" id="emPitfall"><div class="empty-icon">⚠️</div><p>暂无踩坑记录</p></div>
+  </div>
+</div>
+
+<!-- ===== 板块5：备忘录 ===== -->
+<div class="tab-panel" id="tab-memo">
+  <div class="card">
+    <div class="card-header"><h2><span class="icon">📝</span>新增备忘录</h2></div>
+    <form id="fMemo">
+      <div class="form-group"><label>备忘内容 *</label><textarea id="iMemoContent" placeholder="输入备忘内容..." required></textarea></div>
+      <div class="form-group"><label>提醒时间</label><input type="datetime-local" id="iMemoRemind"></div>
+      <button type="submit" class="btn btn-primary">➕ 添加备忘</button>
+    </form>
+  </div>
+  <div class="card">
+    <div class="card-header"><h2><span class="icon">📌</span>备忘录列表</h2></div>
+    <div class="memo-grid" id="gridMemo"></div>
+    <div class="empty-state" id="emMemo"><div class="empty-icon">📝</div><p>暂无备忘录</p></div>
+  </div>
+</div>
+
+<!-- ===== 板块6：项目资讯 ===== -->
+<div class="tab-panel" id="tab-news">
+  <div class="card">
+    <div class="card-header">
+      <h2><span class="icon">📰</span>电池项目建设经验与要闻</h2>
+      <button class="btn btn-sm btn-primary" onclick="renderNews()">🔄 刷新资讯</button>
+    </div>
+    <div class="news-grid" id="gridNews"></div>
+  </div>
+</div>
+
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-overlay" id="modalEdit">
+  <div class="modal">
+    <h3 id="modalTitle">编辑</h3>
+    <div id="modalBody"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" id="modalSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Dialog -->
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <p id="confirmMsg">确定要删除吗？</p>
+    <div class="btns">
+      <button class="btn btn-outline" onclick="confirmNo()">取消</button>
+      <button class="btn btn-danger" id="confirmYes">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ==============================
+// DATA STORE
+// ==============================
+const SK='wb_v5';
+let D={daily:[],schedule:[],best:[],pitfall:[],memo:[]};
+function ld(){try{const r=localStorage.getItem(SK);if(r){const p=JSON.parse(r);for(const k of['daily','schedule','best','pitfall','memo']){if(Array.isArray(p[k]))D[k]=p[k]}}}catch(e){}}
+function sd(){localStorage.setItem(SK,JSON.stringify(D))}
+ld();
+
+// ==============================
+// HELPERS
+// ==============================
+const $=id=>document.getElementById(id);
+function toast(m,e){const t=$('toast');t.textContent=m;t.className='toast show'+(e?' error':'');setTimeout(()=>t.className='toast',2200)}
+function fd(s){if(!s)return'-';const d=new Date(s);return d.toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}
+function db(d1,d2){return Math.ceil((new Date(d2)-new Date(d1))/864e5)}
+function pLabel(p){return{high:'🔴 高',medium:'🟡 中',low:'🟢 低'}[p]||p}
+function eh(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+function ffs(b){if(b<1024)return b+' B';if(b<1048576)return(b/1024).toFixed(1)+' KB';return(b/1048576).toFixed(1)+' MB'}
+
+// ==============================
+// EXPORT FUNCTIONS
+// ==============================
+function expCSV(h,rows,fn){
+  const BOM='\uFEFF';
+  const c=BOM+h.join(',')+'\n'+rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const b=new Blob([c],{type:'text/csv;charset=utf-8'}),u=URL.createObjectURL(b);
+  const a=document.createElement('a');a.href=u;a.download=fn;a.click();URL.revokeObjectURL(u);toast('导出成功')
+}
+function expJSON(data,fn){
+  const b=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),u=URL.createObjectURL(b);
+  const a=document.createElement('a');a.href=u;a.download=fn;a.click();URL.revokeObjectURL(u);toast('导出成功')
+}
+
+function expDailyCSV(){expCSV(['工作内容','截止时间','重要程度','状态','完成时间'],D.daily.map(d=>[d.content,fd(d.deadline),pLabel(d.priority),d.status==='done'?'已完成':(d.status==='overdue'?'已超时':'进行中'),d.doneTime?fd(d.doneTime):'-']),'每日计划_'+new Date().toISOString().slice(0,10)+'.csv')}
+function expDailyJSON(){expJSON(D.daily,'每日计划_'+new Date().toISOString().slice(0,10)+'.json')}
+function expSchCSV(){const n=new Date();n.setHours(0,0,0,0);expCSV(['装置/主项','中交时间','剩余天数','状态','备注'],D.schedule.map(s=>{const d=db(n.toISOString(),s.date);return[s.name,s.date,d,d<0?'已超期':(d<=30?'临近':'正常'),s.note||'-']}),'项目工期_'+new Date().toISOString().slice(0,10)+'.csv')}
+function expSchJSON(){expJSON(D.schedule,'项目工期_'+new Date().toISOString().slice(0,10)+'.json')}
+function expBestCSV(){expCSV(['分类','具体事项','记录时间'],D.best.map(b=>[b.cat,b.content,fd(b.time)]),'优秀做法_'+new Date().toISOString().slice(0,10)+'.csv')}
+function expBestJSON(){expJSON(D.best.map(({cat,content,time})=>({cat,content,time})),'优秀做法_'+new Date().toISOString().slice(0,10)+'.json')}
+function expPitCSV(){expCSV(['分类','具体事项','记录时间'],D.pitfall.map(p=>[p.cat,p.content,fd(p.time)]),'踩坑记录_'+new Date().toISOString().slice(0,10)+'.csv')}
+function expPitJSON(){expJSON(D.pitfall.map(({cat,content,time})=>({cat,content,time})),'踩坑记录_'+new Date().toISOString().slice(0,10)+'.json')}
+
+function impData(e){
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=function(ev){try{const im=JSON.parse(ev.target.result);if(im.daily)D.daily=[...D.daily,...im.daily];else if(Array.isArray(im))D.daily=[...D.daily,...im];sd();ra();toast('导入成功')}catch(er){toast('格式不正确',1)}};
+  r.readAsText(f);e.target.value='';
+}
+
+// ==============================
+// CONFIRM DIALOG
+// ==============================
+let confirmCb=null;
+function confirmAsk(msg,cb){$('confirmMsg').textContent=msg;$('confirmOverlay').classList.add('show');confirmCb=cb}
+function confirmNo(){$('confirmOverlay').classList.remove('show');confirmCb=null}
+$('confirmYes').addEventListener('click',()=>{if(confirmCb)confirmCb();$('confirmOverlay').classList.remove('show');confirmCb=null});
+
+// ==============================
+// FILE HELPERS
+// ==============================
+function f2b(file){return new Promise((rv,rj)=>{const r=new FileReader();r.onload=()=>rv(r.result);r.onerror=rj;r.readAsDataURL(file)})}
+
+// ==============================
+// NAVIGATION
+// ==============================
+function swTab(tabId){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  $(tabId).classList.add('active');
+  document.querySelectorAll('.tab-btn,.bottom-nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===tabId));
+  if(tabId==='tab-news')renderNews();
+}
+$('tabNav').addEventListener('click',e=>{const b=e.target.closest('.tab-btn');if(b)swTab(b.dataset.tab)});
+$('bottomNav').addEventListener('click',e=>{const b=e.target.closest('.bottom-nav-btn');if(b)swTab(b.dataset.tab)});
+
+// ==============================
+// MODAL
+// ==============================
+function openModal(title,body,saveFn){
+  $('modalTitle').textContent=title;$('modalBody').innerHTML=body;
+  $('modalEdit').classList.add('show');$('modalSave').onclick=saveFn;
+}
+function closeModal(){$('modalEdit').classList.remove('show')}
+$('modalEdit').addEventListener('click',function(e){if(e.target===this)closeModal()});
+
+// ==============================
+// CATEGORY SETUP
+// ==============================
+function setupCat(gid,hid){
+  const g=$(gid),h=$(hid);
+  g.addEventListener('click',e=>{
+    const t=e.target.closest('.cat-tag');if(!t)return;
+    g.querySelectorAll('.cat-tag').forEach(x=>x.classList.remove('selected'));
+    t.classList.add('selected');h.value=t.dataset.cat;
+  });
+}
+setupCat('cgBest','iBestCat');setupCat('cgPitfall','iPitfallCat');
+
+// ==============================
+// FILE UPLOAD SETUP
+// ==============================
+function setupFU(aid,iid,lid,fa){
+  const a=$(aid),i=$(iid),l=$(lid);
+  a.addEventListener('click',()=>i.click());
+  i.addEventListener('change',()=>{handleFiles(i.files,fa,l);i.value=''});
+}
+async function handleFiles(fl,fa,le){for(const f of fl){const d=await f2b(f);fa.push({name:f.name,size:f.size,data:d})}rFL(fa,le)}
+function rFL(fa,le){
+  le.innerHTML=fa.map((f,i)=>`<div class="file-item"><span>📎</span><span class="file-name">${eh(f.name)}</span><span class="file-size">${ffs(f.size)}</span><button class="btn btn-xs btn-danger" onclick="rmF(event,'${le.id}',${i})">✕</button></div>`).join('');
+  le._fa=fa;
+}
+function rmF(e,lid,idx){e.preventDefault();const le=$(lid);if(le._fa){le._fa.splice(idx,1);rFL(le._fa,le)}}
+
+let bestFiles=[],pitfallFiles=[];
+setupFU('uaBest','fiBest','flBest',bestFiles);
+setupFU('uaPitfall','fiPitfall','flPitfall',pitfallFiles);
+
+// ==============================
+// TAB 1: DAILY
+// ==============================
+function checkOverdue(){
+  const n=new Date();let c=false;
+  D.daily.forEach(d=>{if(d.status==='pending'&&new Date(d.deadline)<n){d.status='overdue';c=true}});
+  if(c)sd();
+}
+function renderDaily(){
+  checkOverdue();
+  const tb=$('tbDaily'),em=$('emDaily'),bd=$('badgeBot'),bt=$('badgeTop');
+  const pn=D.daily.filter(d=>d.status!=='done');
+  [bd,bt].forEach(b=>{b.textContent=pn.length;b.style.display=pn.length>0?'inline-block':'none'});
+  if(D.daily.length===0){tb.innerHTML='';em.style.display='block';return}
+  em.style.display='none';
+  tb.innerHTML=D.daily.map((d,i)=>`<tr>
+    <td>${eh(d.content)}</td>
+    <td>${fd(d.deadline)}</td>
+    <td><span class="p-badge ${d.priority}"></span>${pLabel(d.priority)}</td>
+    <td><span class="status-tag ${d.status==='done'?'st-done':(d.status==='overdue'?'st-overdue':'st-pending')}">${d.status==='done'?'已完成':(d.status==='overdue'?'⏰ 已超时':'进行中')}</span></td>
+    <td><div class="actions-cell">
+      ${d.status!=='done'?`<button class="btn btn-xs btn-success" onclick="doneDaily(${i})">✅</button>`:`<button class="btn btn-xs btn-warning" onclick="undoDaily(${i})">↩</button>`}
+      <button class="btn btn-xs btn-outline" onclick="editDaily(${i})">✏️</button>
+      <button class="btn btn-xs btn-danger" onclick="delDaily(${i})">🗑</button>
+    </div></td>
+  </tr>`).join('');
+}
+$('fDaily').addEventListener('submit',function(e){
+  e.preventDefault();
+  const c=$('iDailyContent').value.trim(),d=$('iDailyDeadline').value,p=document.querySelector('input[name="dailyP"]:checked').value;
+  if(!c||!d)return;
+  D.daily.unshift({content:c,deadline:d,priority:p,status:'pending',doneTime:null,time:new Date().toISOString()});
+  sd();renderDaily();this.reset();$('dpm').checked=true;toast('任务已添加');
+});
+function doneDaily(i){D.daily[i].status='done';D.daily[i].doneTime=new Date().toISOString();sd();renderDaily();toast('已完成')}
+function undoDaily(i){D.daily[i].status='pending';D.daily[i].doneTime=null;sd();renderDaily()}
+function delDaily(i){confirmAsk('确定删除此任务？',()=>{D.daily.splice(i,1);sd();renderDaily()})}
+function editDaily(i){
+  const d=D.daily[i];
+  openModal('编辑任务',`
+    <div class="form-group"><label>工作内容</label><input type="text" id="edc" value="${eh(d.content)}"></div>
+    <div class="form-group"><label>截止时间</label><input type="datetime-local" id="edd" value="${d.deadline}"></div>
+    <div class="form-group"><label>重要程度</label><div class="priority-group">
+      <input type="radio" name="edp" value="high" class="priority-radio" id="edph" ${d.priority==='high'?'checked':''}><label for="edph" class="priority-tag high">🔴 高</label>
+      <input type="radio" name="edp" value="medium" class="priority-radio" id="edpm" ${d.priority==='medium'?'checked':''}><label for="edpm" class="priority-tag medium">🟡 中</label>
+      <input type="radio" name="edp" value="low" class="priority-radio" id="edpl" ${d.priority==='low'?'checked':''}><label for="edpl" class="priority-tag low">🟢 低</label>
+    </div></div>
+  `,()=>{
+    D.daily[i].content=$('edc').value.trim();
+    D.daily[i].deadline=$('edd').value;
+    D.daily[i].priority=document.querySelector('input[name="edp"]:checked').value;
+    D.daily[i].status='pending';D.daily[i].doneTime=null;
+    sd();renderDaily();closeModal();toast('已更新');
+  });
+}
+
+// ==============================
+// TAB 2: SCHEDULE
+// ==============================
+function renderSchedule(){
+  const tb=$('tbSchedule'),em=$('emSchedule');
+  if(D.schedule.length===0){tb.innerHTML='';em.style.display='block';return}
+  em.style.display='none';
+  const n=new Date();n.setHours(0,0,0,0);
+  tb.innerHTML=D.schedule.map((s,i)=>{
+    const d=db(n.toISOString(),s.date);
+    let sh,sc;
+    if(d<0){sh='已超期';sc='st-overdue'}else if(d<=30){sh='⚠️ 剩余'+d+'天';sc='st-warn'}else{sh='剩余'+d+'天';sc='st-ok'}
+    return`<tr><td><strong>${eh(s.name)}</strong></td><td>${s.date}</td><td>${d<0?'<span style="color:#cf1322">已超期 '+Math.abs(d)+' 天</span>':d+' 天'}</td><td><span class="status-tag ${sc}">${sh}</span></td><td>${eh(s.note||'-')}</td><td><div class="actions-cell"><button class="btn btn-xs btn-outline" onclick="editSch(${i})">✏️</button><button class="btn btn-xs btn-danger" onclick="delSch(${i})">🗑</button></div></td></tr>`
+  }).join('');
+}
+$('fSchedule').addEventListener('submit',function(e){
+  e.preventDefault();
+  const n=$('iSchName').value.trim(),d=$('iSchDate').value,no=$('iSchNote').value.trim();
+  if(!n||!d)return;
+  D.schedule.unshift({name:n,date:d,note:no,time:new Date().toISOString()});
+  sd();renderSchedule();this.reset();toast('节点已添加');
+});
+function delSch(i){confirmAsk('确定删除此节点？',()=>{D.schedule.splice(i,1);sd();renderSchedule()})}
+function editSch(i){
+  const s=D.schedule[i];
+  openModal('编辑项目节点',`
+    <div class="form-group"><label>装置/主项</label><input type="text" id="esn" value="${eh(s.name)}"></div>
+    <div class="form-group"><label>中交时间</label><input type="date" id="esd" value="${s.date}"></div>
+    <div class="form-group"><label>备注</label><input type="text" id="esno" value="${eh(s.note||'')}"></div>
+  `,()=>{
+    D.schedule[i].name=$('esn').value.trim();
+    D.schedule[i].date=$('esd').value;
+    D.schedule[i].note=$('esno').value.trim();
+    sd();renderSchedule();closeModal();toast('已更新');
+  });
+}
+
+// ==============================
+// TAB 3: BEST
+// ==============================
+function renderBest(){
+  const tb=$('tbBest'),em=$('emBest');
+  if(D.best.length===0){tb.innerHTML='';em.style.display='block';return}
+  em.style.display='none';
+  tb.innerHTML=D.best.map((b,i)=>`<tr>
+    <td><span class="cat-tag selected" style="pointer-events:none">${eh(b.cat)}</span></td>
+    <td>${eh(b.content)}</td>
+    <td>${b.files&&b.files.length?b.files.map(f=>`<a href="${f.data}" download="${f.name}" class="btn btn-xs btn-outline">📎 ${eh(f.name)}</a>`).join(' '):'-'}</td>
+    <td>${fd(b.time)}</td>
+    <td><div class="actions-cell"><button class="btn btn-xs btn-outline" onclick="editBest(${i})">✏️</button><button class="btn btn-xs btn-danger" onclick="delBest(${i})">🗑</button></div></td>
+  </tr>`).join('');
+}
+$('fBest').addEventListener('submit',function(e){
+  e.preventDefault();
+  const c=$('iBestCat').value,ct=$('iBestContent').value.trim();
+  if(!c||!ct){toast('请选择分类并填写内容',1);return}
+  D.best.unshift({cat:c,content:ct,files:[...bestFiles],time:new Date().toISOString()});
+  bestFiles.length=0;$('flBest').innerHTML='';
+  sd();renderBest();this.reset();
+  document.querySelector('#cgBest .cat-tag.selected')?.classList.remove('selected');$('iBestCat').value='';
+  toast('优秀做法已记录');
+});
+function delBest(i){confirmAsk('确定删除？',()=>{D.best.splice(i,1);sd();renderBest()})}
+function editBest(i){
+  const b=D.best[i];
+  openModal('编辑优秀做法',`
+    <div class="form-group"><label>分类</label><div class="cat-group" id="ebCG">${['设计','采购','施工','费控','质量','表观','提效','保密','其他'].map(c=>`<span class="cat-tag ${b.cat===c?'selected':''}" data-cat="${c}">${c}</span>`).join('')}</div><input type="hidden" id="ebC" value="${eh(b.cat)}"></div>
+    <div class="form-group"><label>具体事项</label><textarea id="ebCT">${eh(b.content)}</textarea></div>
+  `,()=>{
+    D.best[i].cat=$('ebC').value;D.best[i].content=$('ebCT').value.trim();
+    sd();renderBest();closeModal();toast('已更新');
+  });
+  setTimeout(()=>{const g=$('ebCG');g.addEventListener('click',e=>{const t=e.target.closest('.cat-tag');if(!t)return;g.querySelectorAll('.cat-tag').forEach(x=>x.classList.remove('selected'));t.classList.add('selected');$('ebC').value=t.dataset.cat})},50);
+}
+
+// ==============================
+// TAB 4: PITFALL
+// ==============================
+function renderPitfall(){
+  const tb=$('tbPitfall'),em=$('emPitfall');
+  if(D.pitfall.length===0){tb.innerHTML='';em.style.display='block';return}
+  em.style.display='none';
+  tb.innerHTML=D.pitfall.map((p,i)=>`<tr>
+    <td><span class="cat-tag selected" style="pointer-events:none;background:#fff2f0;color:#cf1322;border-color:#ffccc7">${eh(p.cat)}</span></td>
+    <td>${eh(p.content)}</td>
+    <td>${p.files&&p.files.length?p.files.map(f=>`<a href="${f.data}" download="${f.name}" class="btn btn-xs btn-outline">📎 ${eh(f.name)}</a>`).join(' '):'-'}</td>
+    <td>${fd(p.time)}</td>
+    <td><div class="actions-cell"><button class="btn btn-xs btn-outline" onclick="editPitfall(${i})">✏️</button><button class="btn btn-xs btn-danger" onclick="delPitfall(${i})">🗑</button></div></td>
+  </tr>`).join('');
+}
+$('fPitfall').addEventListener('submit',function(e){
+  e.preventDefault();
+  const c=$('iPitfallCat').value,ct=$('iPitfallContent').value.trim();
+  if(!c||!ct){toast('请选择分类并填写内容',1);return}
+  D.pitfall.unshift({cat:c,content:ct,files:[...pitfallFiles],time:new Date().toISOString()});
+  pitfallFiles.length=0;$('flPitfall').innerHTML='';
+  sd();renderPitfall();this.reset();
+  document.querySelector('#cgPitfall .cat-tag.selected')?.classList.remove('selected');$('iPitfallCat').value='';
+  toast('踩坑记录已保存');
+});
+function delPitfall(i){confirmAsk('确定删除？',()=>{D.pitfall.splice(i,1);sd();renderPitfall()})}
+function editPitfall(i){
+  const p=D.pitfall[i];
+  openModal('编辑踩坑记录',`
+    <div class="form-group"><label>分类</label><div class="cat-group" id="epCG">${['设计','采购','施工','费控','质量','表观','提效','保密','其他'].map(c=>`<span class="cat-tag ${p.cat===c?'selected':''}" data-cat="${c}">${c}</span>`).join('')}</div><input type="hidden" id="epC" value="${eh(p.cat)}"></div>
+    <div class="form-group"><label>具体事项</label><textarea id="epCT">${eh(p.content)}</textarea></div>
+  `,()=>{
+    D.pitfall[i].cat=$('epC').value;D.pitfall[i].content=$('epCT').value.trim();
+    sd();renderPitfall();closeModal();toast('已更新');
+  });
+  setTimeout(()=>{const g=$('epCG');g.addEventListener('click',e=>{const t=e.target.closest('.cat-tag');if(!t)return;g.querySelectorAll('.cat-tag').forEach(x=>x.classList.remove('selected'));t.classList.add('selected');$('epC').value=t.dataset.cat})},50);
+}
+
+// ==============================
+// TAB 5: MEMO
+// ==============================
+function renderMemo(){
+  const g=$('gridMemo'),em=$('emMemo');
+  if(D.memo.length===0){g.innerHTML='';em.style.display='block';return}
+  em.style.display='none';
+  g.innerHTML=D.memo.map((m,i)=>`<div class="memo-card">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div class="memo-text">${eh(m.content)}</div>
+      <div style="display:flex;gap:4px;flex-shrink:0;margin-left:8px">
+        <button class="btn btn-xs btn-outline" onclick="editMemo(${i})">✏️</button>
+        <button class="btn btn-xs btn-danger" onclick="delMemo(${i})">🗑</button>
+      </div>
+    </div>
+    ${m.remindTime?`<div class="memo-time">⏰ 提醒：${fd(m.remindTime)}</div>`:''}
+    <div class="memo-time">📅 ${fd(m.time)}</div>
+  </div>`).join('');
+}
+$('fMemo').addEventListener('submit',function(e){
+  e.preventDefault();
+  const c=$('iMemoContent').value.trim(),r=$('iMemoRemind').value;
+  if(!c)return;
+  D.memo.unshift({content:c,remindTime:r,time:new Date().toISOString()});
+  sd();renderMemo();this.reset();toast('备忘录已添加');
+});
+function delMemo(i){confirmAsk('确定删除？',()=>{D.memo.splice(i,1);sd();renderMemo()})}
+function editMemo(i){
+  const m=D.memo[i];
+  openModal('编辑备忘录',`
+    <div class="form-group"><label>备忘内容</label><textarea id="emc">${eh(m.content)}</textarea></div>
+    <div class="form-group"><label>提醒时间</label><input type="datetime-local" id="emr" value="${m.remindTime||''}"></div>
+  `,()=>{
+    D.memo[i].content=$('emc').value.trim();D.memo[i].remindTime=$('emr').value;
+    sd();renderMemo();closeModal();toast('已更新');
+  });
+}
+
+// ==============================
+// TAB 6: NEWS
+// ==============================
+const ND=[
+  {title:'宁德时代匈牙利工厂：模块化施工大幅缩短工期',desc:'宁德时代匈牙利德布勒森工厂采用模块化施工方案，将电池生产线拆分为标准化模块单元，工厂内预制完成后现场拼装，整体工期缩短30%以上。项目采用BIM技术实现全生命周期数字化管理。',source:'高工锂电',cat:'国际经验'},
+  {title:'LG新能源美国亚利桑那工厂：智能制造与精益施工实践',desc:'LG Energy Solution在亚利桑那圆柱电池工厂建设中，全面导入智能制造系统，采用"设计-施工一体化"模式，通过数字化孪生技术实现施工过程实时监控与优化。',source:'电池中国网',cat:'国际经验'},
+  {title:'比亚迪刀片电池基地：洁净车间施工质量控制要点',desc:'比亚迪总结出洁净车间施工"五步质量控制法"：材料进场检测→环境预控→工序样板→过程巡检→综合调试，露点控制精度达-50℃，洁净度达ISO Class 5。',source:'OFweek锂电网',cat:'优秀做法'},
+  {title:'蜂巢能源常州基地：装配式钢结构在电池厂房中的应用',desc:'蜂巢能源常州基地大面积采用装配式钢结构，施工周期缩短40%，现场湿作业减少80%，满足电池生产对微振动控制的严格要求。',source:'电池网',cat:'优秀做法'},
+  {title:'亿纬锂能马来西亚工厂：海外电池项目属地化管理策略',desc:'亿纬锂能在马来西亚建设53GWh电池工厂，创新采用"中方技术+属地管理"模式，建立本地化供应链体系，关键设备从中国进口，土建及辅助设施由当地企业承建。',source:'中国能源报',cat:'国际经验'},
+  {title:'国轩高科越南工厂：热带气候下电池工厂施工防护措施',desc:'国轩高科在越南河静省建设磷酸铁锂电池工厂，针对高温高湿气候制定专项施工防护方案，包括雨季施工应急预案、防潮材料存储方案、车间温湿度精准控制系统提前介入安装。',source:'高工锂电',cat:'国际经验'},
+  {title:'中创新航成都项目：BIM+智慧工地管理平台应用实践',desc:'中创新航成都50GWh动力电池项目全面应用BIM+智慧工地平台，实现人员定位、设备管理、质量追溯、安全预警全要素数字化管控，质量问题整改效率提升60%。',source:'北极星储能网',cat:'优秀做法'},
+  {title:'孚能科技赣州基地：电池工厂消防系统工程最佳实践',desc:'孚能科技在赣州新建SPS大软包电池基地中，设计"分区隔离+早期探测+快速响应"三级消防体系，每个工序区独立防火分区，配备极早期吸气式烟雾探测和高压细水雾灭火装置。',source:'高工锂电',cat:'优秀做法'},
+  {title:'瑞浦兰钧温州基地：EPC总承包模式降本增效分析',desc:'瑞浦兰钧温州三期项目采用EPC总承包模式，设计-采购-施工深度交叉，将项目总工期从常规的18个月压缩至14个月。关键做法包括：设计阶段即锁定长周期设备、施工图分批出图。',source:'电池中国网',cat:'国内要闻'},
+  {title:'欣旺达枣庄项目：零碳电池工厂建设与绿色施工实践',desc:'欣旺达枣庄零碳智慧产业园从施工阶段即践行零碳理念：施工机械电动化率达40%，现场临时用电100%来自绿电，建筑垃圾资源化利用率达95%，成为国内首个"零碳工地"示范。',source:'北极星储能网',cat:'国内要闻'},
+  {title:'松下能源堪萨斯工厂：日式精细化管理在美国落地的经验',desc:'松下能源在美国堪萨斯州建设电池工厂，将日式"现地现物"管理理念与美国施工环境结合，通过每日晨会制度、可视化进度看板、"安灯"质量停线机制，确保施工质量达到日本标准。',source:'电池中国网',cat:'国际经验'},
+  {title:'SK On美国乔治亚工厂：电池工厂机电安装精度控制技术',desc:'SK On在乔治亚州电池工厂建设中，对电极涂布机、辊压机等核心设备安装精度要求极为严格：水平度≤0.02mm/m，对中精度≤0.05mm，采用激光跟踪仪+三维扫描进行全过程精度管控。',source:'高工锂电',cat:'优秀做法'},
+];
+function renderNews(){$('gridNews').innerHTML=ND.map(n=>`<div class="news-card"><div><span class="n-cat-tag">${n.cat}</span><span class="news-source">${n.source}</span></div><div class="news-title">${eh(n.title)}</div><div class="news-desc">${eh(n.desc)}</div></div>`).join('')}
+
+// ==============================
+// NOTIFICATION LOOP
+// ==============================
+function checkNotify(){
+  const n=new Date();
+  D.daily.forEach(d=>{if(d.status==='pending'&&new Date(d.deadline)<n)d.status='overdue'});
+  D.memo.forEach(m=>{if(m.remindTime&&!m._notified&&new Date(m.remindTime)<=n){toast('⏰ 提醒：'+m.content.slice(0,25)+'...');m._notified=true}});
+  sd();renderDaily();renderMemo();updateBadges();
+}
+function updateBadges(){
+  const pn=D.daily.filter(d=>d.status!=='done');
+  [$('badgeBot'),$('badgeTop')].forEach(b=>{b.textContent=pn.length;b.style.display=pn.length>0?'inline-block':'none'});
+}
+
+// ==============================
+// CLOCK
+// ==============================
+function tick(){$('headerTime').textContent=new Date().toLocaleString('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',weekday:'short'})}
+
+// ==============================
+// INIT
+// ==============================
+function ra(){renderDaily();renderSchedule();renderBest();renderPitfall();renderMemo();updateBadges()}
+ra();renderNews();tick();
+setInterval(tick,1000);setInterval(checkNotify,30000);
+</script>
+</body>
+</html>
