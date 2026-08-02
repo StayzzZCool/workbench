@@ -197,6 +197,10 @@ table tbody tr:active{background:#fafafa}
 .empty-state{text-align:center;padding:36px 16px;color:var(--t2)}
 .empty-state .empty-icon{font-size:40px;margin-bottom:8px;opacity:.5}
 
+/* ===== DONE ROW ===== */
+.row-done{opacity:.55}
+.row-done td{color:#999}
+.row-done .st-done{opacity:1}
 /* ===== ACTIONS ===== */
 .actions-cell{white-space:nowrap;display:flex;gap:4px}
 
@@ -592,7 +596,13 @@ function renderDaily(){
   [bd,bt].forEach(b=>{b.textContent=pn.length;b.style.display=pn.length>0?'inline-block':'none'});
   if(D.daily.length===0){tb.innerHTML='';em.style.display='block';return}
   em.style.display='none';
-  tb.innerHTML=D.daily.map((d,i)=>`<tr>
+  // 排序：未完成的在前，已完成的移到后面
+  const sorted=D.daily.map((d,i)=>({d,i})).sort((a,b)=>{
+    if(a.d.status==='done'&&b.d.status!=='done')return 1;
+    if(a.d.status!=='done'&&b.d.status==='done')return -1;
+    return a.i-b.i;
+  });
+  tb.innerHTML=sorted.map(({d,i})=>`<tr class="${d.status==='done'?'row-done':''}">
     <td>${eh(d.content)}</td>
     <td>${fd(d.deadline)}</td>
     <td><span class="p-badge ${d.priority}"></span>${pLabel(d.priority)}</td>
